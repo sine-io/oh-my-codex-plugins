@@ -1,0 +1,233 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["mcp==1.29.1", "tomlkit==0.15.2"]
+# ///
+"""Codex Context Window MCP server."""
+
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+from mcp.server.fastmcp import Context, FastMCP
+from mcp.shared.exceptions import McpError
+
+from window_config import SETTING, ConfigError, config_path, read_config, save_window
+
+PRESETS = {"272K": 272_000, "500K": 500_000, "1M": 1_050_000}
+
+app = FastMCP("上下文窗口")
+last_change = None
+
+
+def codex_binary():
+    configured = os.environ.get("CODEX_APP_RUNTIME_CLI_PATH")
+    if configured and Path(configured).is_file():
+        return configured
+    local_data = os.environ.get("LOCALAPPDATA")
+    if os.name == "nt" and local_data:
+        folder = Path(local_data) / "OpenAI" / "Codex" / "bin"
+        binaries = list(folder.glob("*/codex.exe"))
+        if binaries:
+            return str(max(binaries, key=lambda binary: binary.stat().st_mtime))
+    return shutil.which("codex.exe" if os.name == "nt" else "codex")
+
+
+def _catalog_item(binary, slug, user_home):
+    if not binary or not slug:
+        return {}
+    try:
+        result = subprocess.run(
+            [binary, "debug", "models", "--bundled"],
+            env={**os.environ, "CODEX_HOME": str(user_home)},
+            capture_output=True, encoding="utf-8", timeout=6, check=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        models = json.loads(result.stdout)["models"]
+        return next((item for item in models if item.get("slug") == slug), {})
+    except (OSError, UnicodeError, subprocess.SubprocessError, ValueError, KeyError):
+        return {}
+
+
+async def _effective_config(binary, cwd, user_home):
+    if not binary:
+        return {}
+    params = {"includeLayers": False}
+    if cwd and Path(cwd).is_absolute() and Path(cwd).is_dir():
+        params["cwd"] = cwd
+
+    async def read_result(process):
+        for message in (
+            {"id": 1, "method": "initialize", "params": {
+                "clientInfo": {"name": "context_window", "version": "1.0.0"},
+            }},
+            {"method": "initialized"},
+            {"id": 2, "method": "config/read", "params": params},
+        ):
+            process.stdin.write(json.dumps(message).encode() + b"\n")
+        await process.stdin.drain()
+        while line := await process.stdout.readline():
+            response = json.loads(line)
+            if response.get("id") == 2:
+                return response.get("result", {})
+        return {}
+
+    process = None
+    try:
+        process = await asyncio.create_subprocess_exec(
+            binary, "app-server", "--stdio",
+            cwd=str(user_home),
+            env={**os.environ, "CODEX_HOME": str(user_home)},
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            limit=1024 * 1024,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        return await asyncio.wait_for(read_result(process), timeout=5)
+    except (ValueError, OSError, TimeoutError):
+        return {}
+    finally:
+        if process and process.returncode is None:
+            try:
+                process.kill()
+            except ProcessLookupError:
+                pass
+            await process.wait()
+
+
+def _tokens(value):
+    if value is None:
+        return "跟随模型默认"
+    return f"{value / 1000:,.3f}".rstrip("0").rstrip(".") + "K"
+
+
+def _available(window, model_info):
+    if type(window) is not int:
+        return None
+    maximum = model_info.get("max_context_window")
+    if type(maximum) is int:
+        window = min(window, maximum)
+    percent = model_info.get("effective_context_window_percent")
+    return window * percent // 100 if type(percent) is int else None
+
+
+def preset_choices(model_info):
+    choices = {}
+    unavailable = []
+    maximum = model_info.get("max_context_window")
+    previous = 0
+    for label, value in PRESETS.items():
+        capped = min(value, maximum) if type(maximum) is int else value
+        if capped <= previous:
+            unavailable.append(label)
+            continue
+        previous = capped
+        effective = _available(value, model_info)
+        display = f"{label} · 预计可用 {_tokens(effective)}" if effective else label
+        choices[display] = value
+    return choices, unavailable
+
+
+def _project_notice(result):
+    origin = result.get("origins", {}).get(SETTING, {}).get("name", {})
+    if origin.get("type") != "project":
+        return None
+    file = Path(origin["dotCodexFolder"]) / "config.toml"
+    value = result["config"].get(SETTING)
+    return f"项目配置 {file} 优先，本项目当前配置为 {_tokens(value)}。"
+
+
+def _line(value):
+    return f"{SETTING} = {value}" if value is not None else f"{SETTING} 未设置"
+
+
+@app.tool(annotations={"title": "上下文窗口", "openWorldHint": False})
+async def choose_context_window(
+    ctx: Context, cwd: str | None = None, model: str | None = None
+) -> str:
+    """Open a local Codex preset picker without writing until the user confirms.
+
+    cwd is the local project's absolute path when known. model is the active
+    Codex model slug when known, used to estimate the effective window.
+    """
+    global last_change
+    path = config_path()
+    try:
+        before = read_config(path)
+        binary = codex_binary()
+        effective = await _effective_config(binary, cwd, path.parent)
+        slug = model or effective.get("config", {}).get("model")
+        model_info = await asyncio.to_thread(_catalog_item, binary, slug, path.parent)
+        project_notice = _project_notice(effective)
+        choices, unavailable = preset_choices(model_info)
+        default = _available(model_info.get("context_window"), model_info)
+        default_label = "恢复模型默认"
+        if default:
+            default_label += f" · 预计可用 {_tokens(default)}"
+        choices[default_label] = None
+
+        undo_label = "撤销上次修改"
+        undo = last_change
+        if undo and undo[0] == before:
+            choices[undo_label] = undo[1]
+
+        details = [f"本机用户级配置 · 当前 {_line(before.value)}"]
+        if model_info:
+            name = model_info.get("display_name") or slug
+            details.append(f"参考模型 {name}。可用窗口为本机目录估算。")
+        if unavailable:
+            details.append(f"模型上限 {_tokens(model_info['max_context_window'])}，{'、'.join(unavailable)} 不可选。")
+        if project_notice:
+            details.append(project_notice)
+
+        selection = await ctx.session.elicit_form(
+            message="\n".join(details),
+            requestedSchema={
+                "type": "object",
+                "properties": {"preset": {
+                    "type": "string", "title": "窗口档位", "enum": list(choices),
+                }},
+                "required": ["preset"],
+            },
+            related_request_id=ctx.request_id,
+        )
+        if selection.action != "accept":
+            return "已取消选择。"
+        selected = (selection.content or {}).get("preset")
+        if not isinstance(selected, str) or selected not in choices:
+            return "档位无效。请重新打开选择器。"
+        value = choices[selected]
+        if value == before.value:
+            return f"当前已是该档位。{_line(value)}"
+
+        preview = [str(path), f"原值 · {_line(before.value)}", f"新值 · {_line(value)}"]
+        if project_notice:
+            preview.append(project_notice)
+        verification = await ctx.session.elicit_form(
+            message="\n".join(preview),
+            requestedSchema={
+                "type": "object",
+                "properties": {"apply": {"type": "boolean", "title": "确认保存配置", "default": False}},
+                "required": ["apply"],
+            },
+            related_request_id=ctx.request_id,
+        )
+        if verification.action != "accept" or (verification.content or {}).get("apply") is not True:
+            return "已取消保存。"
+        after = save_window(path, before, value)
+        last_change = None if selected == undo_label else (after, before.value)
+        result = f"已保存。{_line(value)}\n本机新聊天读取新配置，已打开的聊天在重新载入后生效。"
+        return result + ("\n" + project_notice if project_notice else "")
+    except ConfigError as error:
+        return str(error)
+    except PermissionError:
+        return "无法访问用户级 config.toml。请检查文件权限，或关闭占用它的程序后再试。"
+    except OSError as error:
+        return f"用户级配置操作失败（系统错误 {error.winerror if os.name == 'nt' and error.winerror else error.errno}）。"
+    except McpError:
+        return "当前客户端无法完成确认表单。请在本机 Codex 桌面端的新聊天中重试。"
+
+
+if __name__ == "__main__":
+    app.run(transport="stdio")

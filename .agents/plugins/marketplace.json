@@ -1,0 +1,20 @@
+{
+  "name": "oh-my-codex-plugins",
+  "interface": {
+    "displayName": "Oh My Codex Plugins"
+  },
+  "plugins": [
+    {
+      "name": "context-window",
+      "source": {
+        "source": "local",
+        "path": "./plugins/context-window"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
