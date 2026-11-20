@@ -1,6 +1,6 @@
 # Oh My Codex Plugins
 
-Oh My Codex 是一个 Codex 桌面端插件。安装一次，就可以从一个侧栏入口打开插件内的工具。
+Oh My Codex 是一个 Codex 桌面端插件。安装后，可以在聊天右侧面板打开插件内的工具。
 
 | 插件 | 用途 |
 | --- | --- |
@@ -16,7 +16,7 @@ Oh My Codex 是一个 Codex 桌面端插件。安装一次，就可以从一个�
 | Git 引用 | `main` |
 | 稀疏路径 | 留空 |
 
-添加后打开 **Oh My Codex Plugins**，安装 **Oh My Codex**。在 Codex 左侧「⋯」中找到 **Oh My Codex**，悬停并点图钉固定到侧栏。点击固定后的图标即可打开上下文窗口设置。
+添加后打开 **Oh My Codex Plugins**，安装 **Oh My Codex**。打开一个本机聊天，在右侧面板的添加标签页菜单中选择 **Oh My Codex**。
 
 从旧版迁移时，刷新插件市场后安装 **Oh My Codex**，再停用或卸载旧的「上下文窗口」插件。已保存的档位存放在本机 Codex 配置里，安装新版后可在设置页看到。
 
@@ -26,4 +26,4 @@ Oh My Codex 是一个 Codex 桌面端插件。安装一次，就可以从一个�
 - `plugins/oh-my-codex/` 存放插件清单、本地 MCP 服务、界面、技能和使用说明。
 - `tests/context-window/` 存放上下文窗口配置逻辑的测试源码。
 
-新增功能时，在 `plugins/oh-my-codex/` 下添加对应模块，通过同一个 MCP 服务注册。`open_toolbox` 是侧栏入口。
+新增功能时，在 `plugins/oh-my-codex/` 下添加对应模块，通过同一个 MCP 服务注册。`open_toolbox` 是聊天右侧面板入口。

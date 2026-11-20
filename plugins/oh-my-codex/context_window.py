@@ -1,4 +1,4 @@
-"""Context window tools for the sidebar app and chat."""
+"""Context window tools for the chat panel and chat."""
 
 import asyncio
 import json
@@ -238,7 +238,12 @@ async def save_context_window(preset: str, revision: str) -> dict[str, object]:
             return _app_state(picker, "当前已是该档位。")
 
         after = _save_selection(picker, preset, value)
-        return _app_state(replace(picker, before=after), f"已保存。{AFTER_SAVE}")
+        if value is None:
+            saved = "已恢复模型默认设置。"
+        else:
+            label = next((name for name, size in PRESETS.items() if size == value), _tokens(value))
+            saved = f"已将上下文窗口设为 {label}。"
+        return _app_state(replace(picker, before=after), f"{saved}新建本机聊天时生效。")
     except (ConfigError, OSError) as error:
         return {"error": _config_error(error)}
 

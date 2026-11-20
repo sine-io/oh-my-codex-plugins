@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["mcp==1.29.1", "tomlkit==0.15.2"]
 # ///
-"""Oh My Codex local MCP server and sidebar entrypoint."""
+"""Oh My Codex local MCP server and chat panel entrypoint."""
 
 from pathlib import Path
 
@@ -26,7 +26,7 @@ def toolbox_html() -> str:
     annotations=LOCAL_READ,
     meta={
         "ui": {"resourceUri": TOOLBOX_URI, "visibility": ["app"]},
-        "openai/ui": {"entrypoints": [{"type": "global"}]},
+        "openai/ui": {"entrypoints": [{"type": "thread"}]},
     },
 )
 async def open_toolbox() -> dict[str, object]:
