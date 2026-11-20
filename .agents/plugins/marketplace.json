@@ -5,10 +5,10 @@
   },
   "plugins": [
     {
-      "name": "context-window",
+      "name": "oh-my-codex",
       "source": {
         "source": "local",
-        "path": "./plugins/context-window"
+        "path": "./plugins/oh-my-codex"
       },
       "policy": {
         "installation": "AVAILABLE",

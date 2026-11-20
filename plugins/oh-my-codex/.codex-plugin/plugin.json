@@ -1,7 +1,7 @@
 {
-  "name": "context-window",
+  "name": "oh-my-codex",
   "mcpServers": {
-    "context_window": {
+    "oh_my_codex": {
       "command": "uv",
       "env_vars": ["CODEX_HOME", "CODEX_APP_RUNTIME_CLI_PATH"]
     }

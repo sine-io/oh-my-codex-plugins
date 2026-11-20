@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
-    "context_window": {
+    "oh_my_codex": {
       "type": "stdio",
       "command": "uv",
       "args": ["run", "--no-project", "--script", "${PLUGIN_ROOT}/server.py"],

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>上下文窗口</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --muted: light-dark(#5e5f62, #b4b4b4);
+      --border: light-dark(#d4d4d4, #505050);
+      --primary: light-dark(#202123, #f2f2f2);
+      --on-primary: light-dark(#fff, #202123);
+    }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: CanvasText; font: 15px/1.55 Inter, system-ui, sans-serif; }
+    main { max-width: 38rem; margin: 0 auto; padding: 2rem 1.25rem; }
+    h1 { margin: 0 0 1.5rem; font-size: 1.5rem; line-height: 1.3; }
+    h2, label { margin: 0; font-size: 0.9rem; font-weight: 600; }
+    #current { margin: 0 0 1.25rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
+    code { display: block; margin-top: 0.375rem; overflow-wrap: anywhere; }
+    #notes { margin: 0.5rem 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+    #notes, #preview, #status { color: var(--muted); }
+    select, button { font: inherit; min-height: 2.5rem; border-radius: 6px; }
+    select { display: block; width: 100%; margin-top: 0.375rem; padding: 0.375rem 0.625rem; }
+    select, button { background: Canvas; color: CanvasText; border: 1px solid var(--border); }
+    #preview { margin: 0.75rem 0 0; }
+    #preview-value { color: CanvasText; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    button { padding: 0.375rem 0.875rem; cursor: pointer; }
+    button:disabled, select:disabled { opacity: 0.55; cursor: default; }
+    button:focus-visible, select:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+    #save { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+    #status { margin: 1rem 0 0; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>上下文窗口</h1>
+    <section id="current" hidden>
+      <h2>当前用户级配置</h2>
+      <code id="current-value"></code>
+      <p id="notes" hidden></p>
+    </section>
+    <form id="picker">
+      <label for="preset">窗口档位</label>
+      <select id="preset" required disabled>
+        <option value="">选择档位</option>
+      </select>
+      <p id="preview" aria-live="polite" hidden>
+        保存后
+        <code id="preview-value"></code>
+      </p>
+      <div class="actions">
+        <button id="save" type="submit" disabled>保存配置</button>
+        <button id="refresh" type="button" disabled>重新读取</button>
+      </div>
+    </form>
+    <p id="status" role="status">正在读取配置…</p>
+  </main>
+  <script type="module">
+    const picker = document.getElementById("picker");
+    const current = document.getElementById("current");
+    const currentValue = document.getElementById("current-value");
+    const notes = document.getElementById("notes");
+    const preset = document.getElementById("preset");
+    const preview = document.getElementById("preview");
+    const previewValue = document.getElementById("preview-value");
+    const save = document.getElementById("save");
+    const refresh = document.getElementById("refresh");
+    const status = document.getElementById("status");
+    let state = null;
+    let connected = false;
+    let busy = false;
+
+    const pending = new Map();
+    let nextId = 0;
+
+    // MCP Apps frames use JSON-RPC over postMessage with the embedding host.
+    function send(message) {
+      window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
+    }
+
+    function request(method, params) {
+      const id = ++nextId;
+      return new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          pending.delete(id);
+          reject(new Error("MCP App request timed out"));
+        }, 30000);
+        pending.set(id, { resolve, reject, timeout });
+        send({ id, method, params });
+      });
+    }
+
+    function applyTheme(context) {
+      if (context?.theme === "light" || context?.theme === "dark") {
+        document.documentElement.dataset.theme = context.theme;
+      }
+    }
+
+    function selectedChoice() {
+      return state?.choices.find((choice) => choice.label === preset.value);
+    }
+
+    function updateControls() {
+      const choice = selectedChoice();
+      preset.disabled = busy || !state;
+      refresh.disabled = busy || !connected;
+      save.disabled = busy || !choice?.changes;
+      preview.hidden = !choice;
+      previewValue.textContent = choice?.target ?? "";
+    }
+
+    function render(result, fallback = "无法读取配置，请重新读取。") {
+      const data = result?.structuredContent;
+      state = !result?.isError && Array.isArray(data?.choices) ? data : null;
+      current.hidden = !state;
+      currentValue.textContent = state?.current ?? "";
+      notes.textContent = state?.notes.join("\n") ?? "";
+      notes.hidden = !notes.textContent;
+      preset.replaceChildren(new Option("选择档位", ""));
+      for (const choice of state?.choices ?? []) {
+        preset.add(new Option(choice.label, choice.label));
+      }
+      status.textContent = state ? state.message : data?.error ?? fallback;
+      updateControls();
+    }
+
+    window.addEventListener("message", ({ source, data }) => {
+      if (source !== window.parent || data?.jsonrpc !== "2.0") return;
+      if (data.method === "ui/notifications/tool-result") {
+        if (!busy && !state) render(data.params);
+      } else if (data.method === "ui/notifications/host-context-changed") {
+        applyTheme(data.params);
+      } else if (data.method === "ping" || data.method === "ui/resource-teardown") {
+        if (data.id !== undefined) send({ id: data.id, result: {} });
+      } else if (!data.method && pending.has(data.id)) {
+        const { resolve, reject, timeout } = pending.get(data.id);
+        clearTimeout(timeout);
+        pending.delete(data.id);
+        if (data.error) reject(new Error(data.error.message));
+        else resolve(data.result);
+      }
+    });
+
+    async function callTool(name, args, progress, fallback) {
+      busy = true;
+      status.textContent = progress;
+      updateControls();
+      try {
+        const result = await request("tools/call", { name, arguments: args });
+        render(result, fallback);
+      } catch {
+        render(null, fallback);
+      } finally {
+        busy = false;
+        updateControls();
+      }
+    }
+
+    preset.addEventListener("change", updateControls);
+    refresh.addEventListener("click", () => {
+      if (!busy && connected) callTool("read_context_window", {}, "正在读取配置…");
+    });
+    picker.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const choice = selectedChoice();
+      if (!connected || busy || !choice?.changes) return;
+      callTool(
+        "save_context_window",
+        { preset: choice.label, revision: state.revision },
+        "正在保存配置…",
+        "未能确认保存结果，请重新读取配置。",
+      );
+    });
+
+    try {
+      const host = await request("ui/initialize", {
+        protocolVersion: "2026-01-26",
+        appInfo: { name: "Oh My Codex", version: "1.1.0" },
+        appCapabilities: {},
+      });
+      applyTheme(host.hostContext);
+      connected = true;
+      send({ method: "ui/notifications/initialized" });
+      updateControls();
+    } catch {
+      render(null, "无法连接 Codex，请从左侧栏重新打开 Oh My Codex。");
+    }
+  </script>
+</body>
+</html>

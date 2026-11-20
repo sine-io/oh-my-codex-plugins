@@ -1,25 +1,38 @@
-# /// script
-# requires-python = ">=3.11"
-# dependencies = ["mcp==1.29.1", "tomlkit==0.15.2"]
-# ///
-"""Codex Context Window MCP server."""
+"""Context window tools for the sidebar app and chat."""
 
 import asyncio
 import json
 import os
 import shutil
 import subprocess
+from dataclasses import dataclass, replace
+from hashlib import sha256
 from pathlib import Path
 
-from mcp.server.fastmcp import Context, FastMCP
+from mcp.server.fastmcp import Context
 from mcp.shared.exceptions import McpError
 
-from window_config import SETTING, ConfigError, config_path, read_config, save_window
+from window_config import SETTING, ConfigError, Snapshot, config_path, read_config, save_window
 
 PRESETS = {"272K": 272_000, "500K": 500_000, "1M": 1_050_000}
+UNDO_LABEL = "撤销上次修改"
+AFTER_SAVE = "本机新聊天读取新配置，已打开的聊天在重新载入后生效。"
+last_change: tuple[Snapshot, int | None] | None = None
 
-app = FastMCP("上下文窗口")
-last_change = None
+
+@dataclass(frozen=True)
+class Picker:
+    path: Path
+    before: Snapshot
+    presets: dict[str, int | None]
+    notes: list[str]
+    project_notice: str | None
+
+    def choices(self):
+        undo = last_change
+        if undo and undo[0] == self.before:
+            return {**self.presets, UNDO_LABEL: undo[1]}
+        return self.presets
 
 
 def codex_binary():
@@ -142,7 +155,94 @@ def _line(value):
     return f"{SETTING} = {value}" if value is not None else f"{SETTING} 未设置"
 
 
-@app.tool(annotations={"title": "上下文窗口", "openWorldHint": False})
+async def _load_picker(cwd=None, model=None):
+    path = config_path()
+    before = read_config(path)
+    binary = codex_binary()
+    effective = await _effective_config(binary, cwd, path.parent)
+    slug = model or effective.get("config", {}).get("model")
+    model_info = await asyncio.to_thread(_catalog_item, binary, slug, path.parent)
+    project_notice = _project_notice(effective)
+    choices, unavailable = preset_choices(model_info)
+    default = _available(model_info.get("context_window"), model_info)
+    default_label = "恢复模型默认"
+    if default:
+        default_label += f" · 预计可用 {_tokens(default)}"
+    choices[default_label] = None
+
+    notes = []
+    if model_info:
+        name = model_info.get("display_name") or slug
+        notes.append(f"参考模型 {name}。可用窗口为本机目录估算。")
+    if unavailable:
+        notes.append(f"模型上限 {_tokens(model_info['max_context_window'])}，{'、'.join(unavailable)} 不可选。")
+    if project_notice:
+        notes.append(project_notice)
+    return Picker(path, before, choices, notes, project_notice)
+
+
+def _save_selection(picker, label, value):
+    global last_change
+    after = save_window(picker.path, picker.before, value)
+    last_change = None if label == UNDO_LABEL else (after, picker.before.value)
+    return after
+
+
+def _config_error(error):
+    if isinstance(error, ConfigError):
+        return str(error)
+    if isinstance(error, PermissionError):
+        return "无法访问用户级 config.toml。请检查文件权限，或关闭占用它的程序后再试。"
+    code = getattr(error, "winerror", None) or error.errno
+    return f"用户级配置操作失败（系统错误 {code}）。"
+
+
+def _revision(before, choices):
+    config_hash = None if before.raw is None else sha256(before.raw).hexdigest()
+    return sha256(json.dumps([config_hash, choices], sort_keys=True).encode()).hexdigest()
+
+
+def _app_state(picker, message=""):
+    choices = picker.choices()
+    return {
+        "current": _line(picker.before.value),
+        "notes": picker.notes,
+        "choices": [
+            {"label": label, "target": _line(value), "changes": value != picker.before.value}
+            for label, value in choices.items()
+        ],
+        "revision": _revision(picker.before, choices),
+        "message": message,
+    }
+
+
+async def read_context_window() -> dict[str, object]:
+    """Read the current user-level setting and the available presets."""
+    try:
+        return _app_state(await _load_picker())
+    except (ConfigError, OSError) as error:
+        return {"error": _config_error(error)}
+
+
+async def save_context_window(preset: str, revision: str) -> dict[str, object]:
+    """Apply the user's confirmed preset to the local config."""
+    try:
+        picker = await _load_picker()
+        choices = picker.choices()
+        if revision != _revision(picker.before, choices):
+            return _app_state(picker, "配置或可选档位已变化，请重新选择。")
+        if preset not in choices:
+            return _app_state(picker, "档位无效，请重新选择。")
+        value = choices[preset]
+        if value == picker.before.value:
+            return _app_state(picker, "当前已是该档位。")
+
+        after = _save_selection(picker, preset, value)
+        return _app_state(replace(picker, before=after), f"已保存。{AFTER_SAVE}")
+    except (ConfigError, OSError) as error:
+        return {"error": _config_error(error)}
+
+
 async def choose_context_window(
     ctx: Context, cwd: str | None = None, model: str | None = None
 ) -> str:
@@ -151,35 +251,12 @@ async def choose_context_window(
     cwd is the local project's absolute path when known. model is the active
     Codex model slug when known, used to estimate the effective window.
     """
-    global last_change
-    path = config_path()
     try:
-        before = read_config(path)
-        binary = codex_binary()
-        effective = await _effective_config(binary, cwd, path.parent)
-        slug = model or effective.get("config", {}).get("model")
-        model_info = await asyncio.to_thread(_catalog_item, binary, slug, path.parent)
-        project_notice = _project_notice(effective)
-        choices, unavailable = preset_choices(model_info)
-        default = _available(model_info.get("context_window"), model_info)
-        default_label = "恢复模型默认"
-        if default:
-            default_label += f" · 预计可用 {_tokens(default)}"
-        choices[default_label] = None
-
-        undo_label = "撤销上次修改"
-        undo = last_change
-        if undo and undo[0] == before:
-            choices[undo_label] = undo[1]
-
-        details = [f"本机用户级配置 · 当前 {_line(before.value)}"]
-        if model_info:
-            name = model_info.get("display_name") or slug
-            details.append(f"参考模型 {name}。可用窗口为本机目录估算。")
-        if unavailable:
-            details.append(f"模型上限 {_tokens(model_info['max_context_window'])}，{'、'.join(unavailable)} 不可选。")
-        if project_notice:
-            details.append(project_notice)
+        picker = await _load_picker(cwd, model)
+        before = picker.before
+        choices = picker.choices()
+        project_notice = picker.project_notice
+        details = [f"本机用户级配置 · 当前 {_line(before.value)}", *picker.notes]
 
         selection = await ctx.session.elicit_form(
             message="\n".join(details),
@@ -201,7 +278,7 @@ async def choose_context_window(
         if value == before.value:
             return f"当前已是该档位。{_line(value)}"
 
-        preview = [str(path), f"原值 · {_line(before.value)}", f"新值 · {_line(value)}"]
+        preview = [str(picker.path), f"原值 · {_line(before.value)}", f"新值 · {_line(value)}"]
         if project_notice:
             preview.append(project_notice)
         verification = await ctx.session.elicit_form(
@@ -215,19 +292,10 @@ async def choose_context_window(
         )
         if verification.action != "accept" or (verification.content or {}).get("apply") is not True:
             return "已取消保存。"
-        after = save_window(path, before, value)
-        last_change = None if selected == undo_label else (after, before.value)
-        result = f"已保存。{_line(value)}\n本机新聊天读取新配置，已打开的聊天在重新载入后生效。"
+        _save_selection(picker, selected, value)
+        result = f"已保存。{_line(value)}\n{AFTER_SAVE}"
         return result + ("\n" + project_notice if project_notice else "")
-    except ConfigError as error:
-        return str(error)
-    except PermissionError:
-        return "无法访问用户级 config.toml。请检查文件权限，或关闭占用它的程序后再试。"
-    except OSError as error:
-        return f"用户级配置操作失败（系统错误 {error.winerror if os.name == 'nt' and error.winerror else error.errno}）。"
+    except (ConfigError, OSError) as error:
+        return _config_error(error)
     except McpError:
         return "当前客户端无法完成确认表单。请在本机 Codex 桌面端的新聊天中重试。"
-
-
-if __name__ == "__main__":
-    app.run(transport="stdio")
