@@ -40,14 +40,14 @@ def _parse(raw):
     try:
         return tomlkit.parse((raw or b"").decode("utf-8-sig"))
     except (TOMLKitError, UnicodeDecodeError):
-        raise ConfigError("用户级 config.toml 无法解析。修正 TOML 格式后再试。") from None
+        raise ConfigError("Could not parse the user-level config.toml. Fix the TOML syntax and try again.") from None
 
 
 def read_config(path):
     raw = _read(path)
     value = _parse(raw).unwrap().get(SETTING)
     if value is not None and (type(value) is not int or not 0 < value < 2**63):
-        raise ConfigError("用户级 model_context_window 必须是正整数。请先修正配置。")
+        raise ConfigError("The user-level model_context_window must be a positive integer. Correct it and try again.")
     return Snapshot(raw, value)
 
 
@@ -64,7 +64,7 @@ def _writer_lock(path):
                 import fcntl
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
-            raise ConfigError("另一处正在修改上下文窗口，请稍后重新打开选择器。") from None
+            raise ConfigError("The context window is being changed elsewhere. Reopen the picker in a moment.") from None
         yield
 
 
@@ -90,7 +90,7 @@ def _replace_existing(src, dst):
 def save_window(path, before, value):
     with _writer_lock(path):
         if _read(path) != before.raw:
-            raise ConfigError("配置在预览后发生了变化，请重新打开选择器。")
+            raise ConfigError("Settings changed after the preview. Reopen the picker to try again.")
         if value == before.value:
             return before
         doc = _parse(before.raw)
@@ -115,14 +115,14 @@ def save_window(path, before, value):
                 temp.flush()
                 os.fsync(temp.fileno())
             if _read(path) != before.raw:
-                raise ConfigError("配置在保存前发生了变化，请重新打开选择器。")
+                raise ConfigError("Settings changed before the save. Reopen the picker to try again.")
             if before.raw is None:
                 os.link(temp_path, path)
             else:
                 _replace_existing(temp_path, path)
             after = read_config(path)
             if after.raw != content or after.value != value:
-                raise ConfigError("保存后读回的配置已发生变化，请重新打开选择器核对。")
+                raise ConfigError("Settings changed after saving. Reopen the picker to verify them.")
             return after
         finally:
             temp_path.unlink(missing_ok=True)

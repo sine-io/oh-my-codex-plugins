@@ -34,13 +34,13 @@ async def open_toolbox() -> dict[str, object]:
     return await read_context_window()
 
 
-app.tool(title="读取上下文窗口", annotations=LOCAL_READ, meta=APP_ONLY)(read_context_window)
+app.tool(title="Read context window", annotations=LOCAL_READ, meta=APP_ONLY)(read_context_window)
 app.tool(
-    title="保存上下文窗口",
+    title="Save context window",
     annotations={"readOnlyHint": False, "destructiveHint": True, "openWorldHint": False},
     meta=APP_ONLY,
 )(save_context_window)
-app.tool(annotations={"title": "上下文窗口", "openWorldHint": False})(choose_context_window)
+app.tool(annotations={"title": "Context window", "openWorldHint": False})(choose_context_window)
 
 
 if __name__ == "__main__":

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>上下文窗口</title>
+  <title>Context window</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -38,27 +38,27 @@
 </head>
 <body>
   <main>
-    <h1>上下文窗口</h1>
+    <h1>Context window</h1>
     <section id="current" hidden>
-      <h2>当前用户级配置</h2>
+      <h2>Current user-level setting</h2>
       <code id="current-value"></code>
       <p id="notes" hidden></p>
     </section>
     <div>
-      <label for="preset">窗口档位</label>
+      <label for="preset">Context window preset</label>
       <select id="preset" disabled>
-        <option value="">选择档位</option>
+        <option value="">Choose a preset</option>
       </select>
       <p id="preview" aria-live="polite" hidden>
-        保存后
+        Value to save
         <code id="preview-value"></code>
       </p>
       <div class="actions">
-        <button id="save" type="button" disabled>保存配置</button>
-        <button id="refresh" type="button" disabled>重新读取</button>
+        <button id="save" type="button" disabled>Save settings</button>
+        <button id="refresh" type="button" disabled>Reload settings</button>
       </div>
     </div>
-    <p id="status" role="status">正在读取配置…</p>
+    <p id="status" role="status">Reading settings...</p>
   </main>
   <script type="module">
     const current = document.getElementById("current");
@@ -113,14 +113,14 @@
       previewValue.textContent = choice?.target ?? "";
     }
 
-    function render(result, fallback = "无法读取配置，请重新读取。") {
+    function render(result, fallback = "Could not read settings. Reload them to try again.") {
       const data = result?.structuredContent;
       state = !result?.isError && Array.isArray(data?.choices) ? data : null;
       current.hidden = !state;
       currentValue.textContent = state?.current ?? "";
       notes.textContent = state?.notes.join("\n") ?? "";
       notes.hidden = !notes.textContent;
-      preset.replaceChildren(new Option("选择档位", ""));
+      preset.replaceChildren(new Option("Choose a preset", ""));
       for (const choice of state?.choices ?? []) {
         preset.add(new Option(choice.label, choice.label));
       }
@@ -162,7 +162,7 @@
 
     preset.addEventListener("change", updateControls);
     refresh.addEventListener("click", () => {
-      if (!busy && connected) callTool("read_context_window", {}, "正在读取配置…");
+      if (!busy && connected) callTool("read_context_window", {}, "Reading settings...");
     });
     // Some MCP App hosts sandbox the iframe without native form submission.
     save.addEventListener("click", () => {
@@ -171,15 +171,15 @@
       callTool(
         "save_context_window",
         { preset: choice.label, revision: state.revision },
-        "正在保存配置…",
-        "未能确认保存结果，请重新读取配置。",
+        "Saving settings...",
+        "Could not confirm the save. Reload settings to check.",
       );
     });
 
     try {
       const host = await request("ui/initialize", {
         protocolVersion: "2026-01-26",
-        appInfo: { name: "Oh My Codex", version: "1.2.0" },
+        appInfo: { name: "Oh My Codex", version: "1.4.1" },
         appCapabilities: {},
       });
       applyTheme(host.hostContext);
@@ -187,7 +187,7 @@
       send({ method: "ui/notifications/initialized" });
       updateControls();
     } catch {
-      render(null, "无法连接 Codex。请在聊天右侧重新打开 Oh My Codex。");
+      render(null, "Could not connect to Codex. Reopen Oh My Codex from the right-hand panel.");
     }
   </script>
 </body>

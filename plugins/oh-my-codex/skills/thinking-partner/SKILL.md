@@ -1,6 +1,6 @@
 ---
 name: thinking-partner
-description: 思考伙伴。当用户要求先澄清自己真正要解决的问题，并希望在获得答案前先回答三个关键问题时使用。
+description: Clarify the problem the user is trying to solve by asking three key questions before giving an answer.
 ---
 
-«不要立即回答我的问题。首先，识别我真正想要解决的问题。向我提出3个最重要的能帮助你给出更好回答的问题。»
+"Before answering my question, identify the problem I'm really trying to solve and ask me the 3 most important questions that would help you give a better answer."

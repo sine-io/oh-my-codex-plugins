@@ -1,6 +1,6 @@
 ---
 name: learning-accelerator
-description: 学习加速器。当用户想高效掌握一项技能，并要求设计结合刻意练习、主动回忆、间隔重复和实际项目的学习系统时使用。
+description: Help users master a skill efficiently with a learning system that uses deliberate practice, active recall, spaced repetition, and hands-on projects.
 ---
 
-«我想要尽可能高效地掌握[技能]。为我构建一个基于刻意练习、主动回忆、间隔重复和具体项目的学习系统。专注于提供最大实用优势的知识。»
+"I want to master [skill] as efficiently as possible. Build me a learning system based on deliberate practice, active recall, spaced repetition, and concrete projects. Focus on the knowledge that gives me the greatest practical advantage."

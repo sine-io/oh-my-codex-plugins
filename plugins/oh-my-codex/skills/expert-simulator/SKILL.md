@@ -1,6 +1,6 @@
 ---
 name: expert-simulator
-description: 专家模拟器。当用户要求以某领域资深专家的视角评估现有做法，并比较初学者与专家的判断方式时使用。
+description: Assess the user's current approach from the perspective of an experienced expert and compare how beginners and experts make judgments in that field.
 ---
 
-“像[领域]中排名前1%的专家一样行事。评估我当前的做法，找出初学者容易误解的地方，解释经验丰富的专业人士如何做不同，并向我展示如何以高级水平进行推理。”
+"Act like a top 1% expert in [field]. Assess my current approach, identify what beginners tend to misunderstand, explain what experienced professionals do differently, and show me how to reason at an advanced level."

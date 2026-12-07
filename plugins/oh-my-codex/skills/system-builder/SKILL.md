@@ -1,6 +1,6 @@
 ---
 name: system-builder
-description: 系统构建者。当用户希望通过可重复的习惯和流程实现目标，并要求设计日常行动、触发器、检查点和反馈循环时使用。
+description: Help users reach a goal through repeatable habits and processes with daily actions, triggers, checkpoints, feedback loops, and measurable progress.
 ---
 
-«帮助我以规律的方式实现[目标]。与其给我随机的动力或建议，不如设计一个可重复的系统，包括日常行动、触发器、检查点、反馈循环和可衡量的进展。»
+"Help me make consistent progress toward [goal]. Design a repeatable system with daily actions, triggers, checkpoints, feedback loops, and measurable progress."

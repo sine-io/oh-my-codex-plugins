@@ -1,17 +1,17 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "oh-my-codex",
-  "version": "1.4.0",
-  "description": "Codex 桌面端工具箱，提供本机上下文窗口设置、对话技能和 Ask Sine 技能推荐。",
+  "version": "1.4.1",
+  "description": "A Codex desktop toolbox with local context window settings, conversation skills, and Ask Sine for skill recommendations.",
   "extensions": {
     "com.openai": {
       "requires_local_executor": true,
       "interface": {
         "displayName": "Oh My Codex",
-        "shortDescription": "设置上下文窗口、使用对话技能，或通过 Ask Sine 选择技能。",
+        "shortDescription": "Set your context window, use conversation skills, or find the right skill with Ask Sine.",
         "category": "Productivity",
         "capabilities": ["Interactive", "Read", "Write"],
-        "defaultPrompt": ["打开上下文窗口档位选择"]
+        "defaultPrompt": ["Open the context window picker"]
       }
     }
   }

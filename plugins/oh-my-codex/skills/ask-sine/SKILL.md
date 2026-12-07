@@ -1,11 +1,11 @@
 ---
 name: ask-sine
-description: Ask Sine。用户想知道当前情况该用哪个 Oh My Codex 技能，或想确定多个技能的调用顺序时使用。
+description: Recommend an Oh My Codex skill for the user's situation or suggest the order in which to use several skills.
 ---
 
-根据用户想要的结果和当前处境，给出下一步的技能调用建议。
+Recommend the next skill based on the user's situation and desired outcome.
 
-1. 从本文件所在目录的同级技能中筛选候选，排除 `ask-sine`。优先使用当前可见的 `oh-my-codex:` 技能描述。需要补全时，从本文件的实际位置找到 `../*/SKILL.md`，查看各技能的 `name` 和 `description`。
-2. 通常推荐一个能完成眼前目标的技能。用户明确需要多步且每步需要不同技能时，按任务顺序给出最短路径。例如，先检验想法再比较两个选项，可以先推荐 `ruthless-critic` 找出弱点，再推荐 `decision-architect` 将这些弱点纳入比较。
-3. 如果缺失的信息会改变推荐，只问一个最能区分意图的问题，然后等用户回答。用户想弄清自己真正要解决的问题时，可以推荐 `thinking-partner`。目标明确但没有对应技能时，说明目前没有合适的 Oh My Codex 技能。
-4. 推荐前打开选中技能的 `../<技能名>/SKILL.md`，核对它实际会做什么。简述匹配理由，给出对应的 `$oh-my-codex:<技能名>` 调用命令。多步时说明如何把上一步的结果带到下一步。给出建议后，由用户启动推荐的技能。
+1. Consider the other skills packaged alongside `ask-sine`. Start with the visible `oh-my-codex:` skill descriptions. If you need to fill gaps, look up `../*/SKILL.md` relative to this file and read each skill's `name` and `description`.
+2. Usually recommend one skill for the immediate goal. If the user explicitly needs multiple steps and each needs a different skill, recommend the shortest sequence in task order. For example, use `ruthless-critic` to identify an idea's weaknesses, then `decision-architect` to factor those weaknesses into a comparison between two options.
+3. If missing information would change your recommendation, ask the single question that best distinguishes the likely goals, then wait for the answer. Consider `thinking-partner` when the user wants to clarify what problem they are trying to solve. If the goal is clear and no Oh My Codex skill fits, say so.
+4. Before recommending a skill, read its `../<skill-name>/SKILL.md` to verify what it does. Briefly explain why it fits and give the `$oh-my-codex:<skill-name>` command. For a sequence, explain how to carry forward the previous step's result. Let the user invoke the recommended skills.

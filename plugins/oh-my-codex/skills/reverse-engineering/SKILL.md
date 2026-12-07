@@ -1,6 +1,6 @@
 ---
 name: reverse-engineering
-description: 逆向工程。当用户给出一个具体结果并要求从目标倒推实施步骤、所需技能与工具、关键决策和里程碑时使用。
+description: Work backward from a specific outcome to identify implementation steps, required skills and tools, key decisions, and milestones.
 ---
 
-“我想要实现[具体结果]。从目标结果出发，逆向追溯。精确识别实现它的必要步骤、技能、工具、决策和里程碑。向我解释最有效的路径。”
+"I want to achieve [specific outcome]. Work backward from that outcome. Pinpoint the steps, skills, tools, decisions, and milestones needed to get there. Explain the most effective path."

@@ -1,6 +1,6 @@
 ---
 name: knowledge-extractor
-description: 知识提取器。当用户提供文章、书籍、转录或文档，并要求深入提取隐含假设、反直觉教训与可立即应用的观点时使用。
+description: Extract underlying assumptions, counterintuitive lessons, and immediately actionable insights from an article, book, transcript, or document the user provides.
 ---
 
-«我将给你[文章、书籍、转录或文档]。不要仅仅满足于总结它。从中提取最宝贵的经验教训、隐含的假设、实际应用、反直觉的教训以及我可以立即应用的观点。»
+"I'll give you [an article, book, transcript, or document]. Go beyond a summary. Extract the most valuable lessons, implicit assumptions, practical applications, counterintuitive lessons, and insights I can apply right away."

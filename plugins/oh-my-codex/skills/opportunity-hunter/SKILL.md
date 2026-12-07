@@ -1,6 +1,6 @@
 ---
 name: opportunity-hunter
-description: 机会猎手。当用户要求从某个行业、技能或业务中寻找被忽视的机会，并分析潜在付费者与利用方式时使用。
+description: Find overlooked opportunities in an industry, skill, or business and explain who might pay for them and how to pursue them.
 ---
 
-“分析[行业、技能或业务]。找出10个被大多数人忽视的机会。解释每个机会为何存在、谁愿意为此付费，以及我具体可以如何利用这些机会。”
+"Analyze [industry, skill, or business]. Find 10 opportunities most people overlook. Explain why each exists, who would pay for it, and exactly how I can take advantage of it."

@@ -1,6 +1,6 @@
 ---
 name: decision-architect
-description: 决策架构师。当用户在两个选项之间犹豫，并要求按自身优先事项、风险、机会成本和长期后果构建决策矩阵时使用。
+description: Help users choose between two options with a decision matrix based on their priorities, risks, opportunity costs, and long-term consequences.
 ---
 
-“我在[选项A]和[选项B]之间犹豫不决。请构建一个决策矩阵，根据我的优先事项、风险、机会成本和长期后果来比较这两个选项。找出最有可能带来最佳结果的选项。”
+"I'm torn between [option A] and [option B]. Build a decision matrix that compares them based on my priorities, risks, opportunity costs, and long-term consequences. Identify the option most likely to produce the best outcome."

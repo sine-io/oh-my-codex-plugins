@@ -15,8 +15,8 @@ from mcp.shared.exceptions import McpError
 from window_config import SETTING, ConfigError, Snapshot, config_path, read_config, save_window
 
 PRESETS = {"272K": 272_000, "500K": 500_000, "1M": 1_050_000}
-UNDO_LABEL = "撤销上次修改"
-AFTER_SAVE = "本机新聊天读取新配置，已打开的聊天在重新载入后生效。"
+UNDO_LABEL = "Undo last change"
+AFTER_SAVE = "The setting applies to new local chats. Reload open chats to apply it there."
 last_change: tuple[Snapshot, int | None] | None = None
 
 
@@ -111,7 +111,7 @@ async def _effective_config(binary, cwd, user_home):
 
 def _tokens(value):
     if value is None:
-        return "跟随模型默认"
+        return "model default"
     return f"{value / 1000:,.3f}".rstrip("0").rstrip(".") + "K"
 
 
@@ -137,7 +137,7 @@ def preset_choices(model_info):
             continue
         previous = capped
         effective = _available(value, model_info)
-        display = f"{label} · 预计可用 {_tokens(effective)}" if effective else label
+        display = f"{label} (about {_tokens(effective)} usable)" if effective else label
         choices[display] = value
     return choices, unavailable
 
@@ -148,11 +148,11 @@ def _project_notice(result):
         return None
     file = Path(origin["dotCodexFolder"]) / "config.toml"
     value = result["config"].get(SETTING)
-    return f"项目配置 {file} 优先，本项目当前配置为 {_tokens(value)}。"
+    return f"This project uses {_tokens(value)} from {file}, which takes precedence."
 
 
 def _line(value):
-    return f"{SETTING} = {value}" if value is not None else f"{SETTING} 未设置"
+    return f"{SETTING} = {value}" if value is not None else f"{SETTING} is unset"
 
 
 async def _load_picker(cwd=None, model=None):
@@ -165,17 +165,17 @@ async def _load_picker(cwd=None, model=None):
     project_notice = _project_notice(effective)
     choices, unavailable = preset_choices(model_info)
     default = _available(model_info.get("context_window"), model_info)
-    default_label = "恢复模型默认"
+    default_label = "Restore model default"
     if default:
-        default_label += f" · 预计可用 {_tokens(default)}"
+        default_label += f" (about {_tokens(default)} usable)"
     choices[default_label] = None
 
     notes = []
     if model_info:
         name = model_info.get("display_name") or slug
-        notes.append(f"参考模型 {name}。可用窗口为本机目录估算。")
+        notes.append(f"Usable context for {name} is estimated from the local model catalog.")
     if unavailable:
-        notes.append(f"模型上限 {_tokens(model_info['max_context_window'])}，{'、'.join(unavailable)} 不可选。")
+        notes.append(f"The model limit of {_tokens(model_info['max_context_window'])} makes {', '.join(unavailable)} unavailable.")
     if project_notice:
         notes.append(project_notice)
     return Picker(path, before, choices, notes, project_notice)
@@ -192,9 +192,9 @@ def _config_error(error):
     if isinstance(error, ConfigError):
         return str(error)
     if isinstance(error, PermissionError):
-        return "无法访问用户级 config.toml。请检查文件权限，或关闭占用它的程序后再试。"
+        return "Could not access your user-level config.toml. Check its permissions or close any program using it, then try again."
     code = getattr(error, "winerror", None) or error.errno
-    return f"用户级配置操作失败（系统错误 {code}）。"
+    return f"The operation on your user settings failed (system error {code})."
 
 
 def _revision(before, choices):
@@ -230,20 +230,20 @@ async def save_context_window(preset: str, revision: str) -> dict[str, object]:
         picker = await _load_picker()
         choices = picker.choices()
         if revision != _revision(picker.before, choices):
-            return _app_state(picker, "配置或可选档位已变化，请重新选择。")
+            return _app_state(picker, "The settings or available presets have changed. Choose a preset again.")
         if preset not in choices:
-            return _app_state(picker, "档位无效，请重新选择。")
+            return _app_state(picker, "Invalid preset. Choose a preset again.")
         value = choices[preset]
         if value == picker.before.value:
-            return _app_state(picker, "当前已是该档位。")
+            return _app_state(picker, "This preset is already set.")
 
         after = _save_selection(picker, preset, value)
         if value is None:
-            saved = "已恢复模型默认设置。"
+            saved = "Restored the model default."
         else:
             label = next((name for name, size in PRESETS.items() if size == value), _tokens(value))
-            saved = f"已将上下文窗口设为 {label}。"
-        return _app_state(replace(picker, before=after), f"{saved}新建本机聊天时生效。")
+            saved = f"Set the context window to {label}."
+        return _app_state(replace(picker, before=after), f"{saved} The setting applies to new local chats.")
     except (ConfigError, OSError) as error:
         return {"error": _config_error(error)}
 
@@ -261,46 +261,46 @@ async def choose_context_window(
         before = picker.before
         choices = picker.choices()
         project_notice = picker.project_notice
-        details = [f"本机用户级配置 · 当前 {_line(before.value)}", *picker.notes]
+        details = [f"Current user-level setting\n{_line(before.value)}", *picker.notes]
 
         selection = await ctx.session.elicit_form(
             message="\n".join(details),
             requestedSchema={
                 "type": "object",
                 "properties": {"preset": {
-                    "type": "string", "title": "窗口档位", "enum": list(choices),
+                    "type": "string", "title": "Context window preset", "enum": list(choices),
                 }},
                 "required": ["preset"],
             },
             related_request_id=ctx.request_id,
         )
         if selection.action != "accept":
-            return "已取消选择。"
+            return "Selection canceled."
         selected = (selection.content or {}).get("preset")
         if not isinstance(selected, str) or selected not in choices:
-            return "档位无效。请重新打开选择器。"
+            return "Invalid preset. Reopen the picker to try again."
         value = choices[selected]
         if value == before.value:
-            return f"当前已是该档位。{_line(value)}"
+            return f"This preset is already set. {_line(value)}"
 
-        preview = [str(picker.path), f"原值 · {_line(before.value)}", f"新值 · {_line(value)}"]
+        preview = [str(picker.path), f"Previous setting ({_line(before.value)})", f"New setting ({_line(value)})"]
         if project_notice:
             preview.append(project_notice)
         verification = await ctx.session.elicit_form(
             message="\n".join(preview),
             requestedSchema={
                 "type": "object",
-                "properties": {"apply": {"type": "boolean", "title": "确认保存配置", "default": False}},
+                "properties": {"apply": {"type": "boolean", "title": "Confirm save", "default": False}},
                 "required": ["apply"],
             },
             related_request_id=ctx.request_id,
         )
         if verification.action != "accept" or (verification.content or {}).get("apply") is not True:
-            return "已取消保存。"
+            return "Save canceled."
         _save_selection(picker, selected, value)
-        result = f"已保存。{_line(value)}\n{AFTER_SAVE}"
+        result = f"Saved. {_line(value)}\n{AFTER_SAVE}"
         return result + ("\n" + project_notice if project_notice else "")
     except (ConfigError, OSError) as error:
         return _config_error(error)
     except McpError:
-        return "当前客户端无法完成确认表单。请在本机 Codex 桌面端的新聊天中重试。"
+        return "This client could not complete the confirmation form. Try again in a new local Codex Desktop chat."

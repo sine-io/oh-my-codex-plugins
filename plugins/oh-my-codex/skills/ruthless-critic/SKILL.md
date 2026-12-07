@@ -1,6 +1,6 @@
 ---
 name: ruthless-critic
-description: 毫不留情的批评者。当用户要求严格批评一个想法，找出最大弱点、可疑假设、盲点和失败原因时使用。
+description: Rigorously critique an idea by identifying its biggest weaknesses, questionable assumptions, blind spots, and possible causes of failure.
 ---
 
-“我要给你一个想法。你的任务不是认同我。找出它的5个最大弱点，质疑我的假设，指出我忽略的地方，并告诉我什么可能让它失败。”
+"I'll give you an idea. Challenge it directly. Find its 5 biggest weaknesses, question my assumptions, point out what I've overlooked, and tell me what could make it fail."
