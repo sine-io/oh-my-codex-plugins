@@ -1,9 +1,10 @@
 # Oh My Codex Plugins
 
-Oh My Codex 是一个 Codex 桌面端插件，提供本机上下文窗口设置和 10 个对话技能。
+Oh My Codex 是一个 Codex 桌面端插件，提供本机上下文窗口设置、10 个对话技能和 Ask Sine 技能推荐。
 
 | 功能 | 用途 |
 | --- | --- |
+| [Ask Sine](plugins/oh-my-codex/README.md#ask-sine) | 描述你的需求，获取适合的技能和调用命令。 |
 | [上下文窗口](plugins/oh-my-codex/README.md#上下文窗口) | 选择 272K、500K 或 1M，确认后保存为本机 Codex 的上下文窗口设置。 |
 | [对话技能](plugins/oh-my-codex/README.md#对话技能) | 在聊天中调用中文提示词，用于澄清问题、批评想法、比较选项等。 |
 
@@ -19,7 +20,7 @@ Oh My Codex 是一个 Codex 桌面端插件，提供本机上下文窗口设置�
 
 添加后打开 **Oh My Codex Plugins**，安装 **Oh My Codex**。在聊天中输入 `$` 可以选择对话技能。要设置上下文窗口，请在本机聊天的右侧面板添加 **Oh My Codex** 标签页。
 
-已安装 **Oh My Codex** 的用户可以刷新插件市场获取 1.3.0 版。如果刷新后仍看不到对话技能，卸载后重新安装 **Oh My Codex**。
+已安装 **Oh My Codex** 的用户可以刷新插件市场获取 1.4.0 版。如果刷新后仍看不到 **Ask Sine**，卸载后重新安装 **Oh My Codex**。
 
 从旧版迁移时，刷新插件市场后安装 **Oh My Codex**，再停用或卸载旧的「上下文窗口」插件。已保存的档位存放在本机 Codex 配置里，安装新版后可在设置页看到。
 

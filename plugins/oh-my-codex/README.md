@@ -1,5 +1,15 @@
 # Oh My Codex
 
+## Ask Sine
+
+在 Codex 聊天输入 `$` 选择 **Ask Sine**，然后用自己的话描述你想解决的问题。
+
+```text
+$oh-my-codex:ask-sine 我在全职工作和自由职业之间犹豫，想比较收入稳定性和时间自主性。
+```
+
+Ask Sine 会说明为什么选「决策架构师」，并给出 `$oh-my-codex:decision-architect`，供你在聊天中调用。需要多个技能时，它会给出调用顺序。
+
 ## 对话技能
 
 在 Codex 聊天输入 `$`，选择 **Oh My Codex** 的技能，再写下你的问题或背景。例如，选中「思考伙伴」后输入「我想换工作，但还没想好方向」。
