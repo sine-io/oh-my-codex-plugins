@@ -1,5 +1,6 @@
 {
   "name": "oh-my-codex",
+  "skills": "./skills/",
   "mcpServers": {
     "oh_my_codex": {
       "command": "uv",

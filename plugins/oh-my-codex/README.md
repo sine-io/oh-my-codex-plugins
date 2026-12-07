@@ -1,8 +1,25 @@
 # Oh My Codex
 
-安装后，打开一个本机 Codex 聊天，在右侧面板的添加标签页菜单中选择 **Oh My Codex**。
+## 对话技能
+
+在 Codex 聊天输入 `$`，选择 **Oh My Codex** 的技能，再写下你的问题或背景。例如，选中「思考伙伴」后输入「我想换工作，但还没想好方向」。
+
+| 技能 | 调用名称 |
+| --- | --- |
+| 思考伙伴 | `$oh-my-codex:thinking-partner` |
+| 毫不留情的批评者 | `$oh-my-codex:ruthless-critic` |
+| 逆向工程 | `$oh-my-codex:reverse-engineering` |
+| 专家模拟器 | `$oh-my-codex:expert-simulator` |
+| 决策架构师 | `$oh-my-codex:decision-architect` |
+| 机会猎手 | `$oh-my-codex:opportunity-hunter` |
+| 学习加速器 | `$oh-my-codex:learning-accelerator` |
+| 系统构建者 | `$oh-my-codex:system-builder` |
+| 知识提取器 | `$oh-my-codex:knowledge-extractor` |
+| 战略顾问 | `$oh-my-codex:strategic-advisor` |
 
 ## 上下文窗口
+
+安装后，打开一个本机 Codex 聊天，在右侧面板的添加标签页菜单中选择 **Oh My Codex**。
 
 选择档位，查看将要写入的值，再点「保存配置」。保存后，面板会提示新建本机聊天时生效。也可以在本机聊天中选择 `@Oh My Codex` 并输入「打开上下文窗口档位选择」。
 

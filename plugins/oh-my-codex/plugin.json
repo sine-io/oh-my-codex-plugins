@@ -1,14 +1,14 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "oh-my-codex",
-  "version": "1.2.0",
-  "description": "Codex 桌面端工具箱，包含本机上下文窗口设置。",
+  "version": "1.3.0",
+  "description": "Codex 桌面端工具箱，包含本机上下文窗口设置和 10 个对话技能。",
   "extensions": {
     "com.openai": {
       "requires_local_executor": true,
       "interface": {
         "displayName": "Oh My Codex",
-        "shortDescription": "在聊天右侧面板设置上下文窗口，可选 272K、500K 或 1M。",
+        "shortDescription": "设置上下文窗口，并在聊天中使用 10 个对话技能。",
         "category": "Productivity",
         "capabilities": ["Interactive", "Read", "Write"],
         "defaultPrompt": ["打开上下文窗口档位选择"]
