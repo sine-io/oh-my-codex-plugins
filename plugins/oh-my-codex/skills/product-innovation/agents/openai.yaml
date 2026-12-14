@@ -1,0 +1,4 @@
+interface:
+  display_name: "Product Innovation"
+  short_description: "Turn a product idea into a testable plan, one step at a time"
+  default_prompt: "Use $product-innovation to guide me from my idea to a small experiment, one question at a time."

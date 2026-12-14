@@ -26,6 +26,25 @@ Type `$` in a Codex chat, select an **Oh My Codex** skill, and add your question
 | System Builder | `$oh-my-codex:system-builder` |
 | Knowledge Extractor | `$oh-my-codex:knowledge-extractor` |
 | Strategic Advisor | `$oh-my-codex:strategic-advisor` |
+| [Product Innovation](#product-innovation) | `$oh-my-codex:product-innovation` |
+
+### Product Innovation
+
+Select **Product Innovation** and enter a sector, an unmet need, or an idea in your preferred language.
+
+```text
+$oh-my-codex:product-innovation Education + games
+```
+
+The first question might ask whether you want learners to practice more often or apply a concept to a new problem. Your choice changes which examples to study and how to measure success. You can answer in a few words, say you're unsure, or bring an existing brief.
+
+| Stages | What you work on |
+| --- | --- |
+| [0–3. Discovery](skills/product-innovation/references/discovery.md) | Define the problem, choose benchmarks, and explore competing explanations. |
+| [4–7. Design](skills/product-innovation/references/design.md) | Examine how examples work, extract patterns, and compare original concepts. |
+| [8–9. Validation](skills/product-innovation/references/validation.md) | Plan a small test, bring back observations, and decide what to change. |
+
+Say “continue” to move on or “jump to the experiment” to work on a specific step. You can also ask for the current step’s prompt. Ask for a checkpoint before switching chats. To resume, select **Product Innovation** again and paste the checkpoint.
 
 ## Context Window
 
